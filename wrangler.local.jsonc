@@ -12,10 +12,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "zhafir-cms-staging",
+      "database_name": "zhafir-web-db-staging",
       "database_id": "00000000-0000-4000-8000-000000000014",
     },
   ],
-  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "zhafir-cms-staging" }],
-  "kv_namespaces": [{ "binding": "SESSION", "id": "00000000000000000000000000000014" }],
 }

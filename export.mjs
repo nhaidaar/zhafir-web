@@ -182,7 +182,7 @@ if (import.meta.main) {
     const local = source === 'd1-local'
     const target = local
       ? ['DB', '--local', '--config', 'wrangler.local.jsonc']
-      : ['zhafir-cms-staging', '--remote']
+      : ['zhafir-web-db-staging', '--remote']
     if (local && process.env.ZHAFIR_D1_STATE) target.push('--persist-to', process.env.ZHAFIR_D1_STATE)
     const output = execFileSync(
       'bun',
