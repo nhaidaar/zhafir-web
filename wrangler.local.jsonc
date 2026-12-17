@@ -1,0 +1,21 @@
+{
+  "name": "zhafir-web-local",
+  "main": ".cloudflare/output/v1/workers/default/bundle/entry.mjs",
+  "no_bundle": true,
+  "find_additional_modules": true,
+  "rules": [{ "type": "ESModule", "globs": ["**/*.mjs"], "fallthrough": true }],
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "binding": "ASSETS", "directory": ".cloudflare/output/v1/workers/default/assets" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "zhafir-cms-staging",
+      "database_id": "00000000-0000-4000-8000-000000000014",
+    },
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "zhafir-cms-staging" }],
+  "kv_namespaces": [{ "binding": "SESSION", "id": "00000000000000000000000000000014" }],
+}

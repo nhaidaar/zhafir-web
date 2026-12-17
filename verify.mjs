@@ -4,13 +4,14 @@ import { cpSync, mkdtempSync, rmSync, symlinkSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { Database } from 'bun:sqlite'
 import { chromium } from 'playwright'
-import { api, baseline } from './seed.mjs'
+import { api, baseline, seed } from './seed.mjs'
 
 const dir = mkdtempSync(tmpdir() + '/zhafir-web-')
 const worker = dir + '/worker'
 const env = {
   ...process.env,
   ZHAFIR_API: api,
+  ZHAFIR_ASSETS: process.env.ZHAFIR_ASSETS ?? api + '/../assets',
   ASTRO_TELEMETRY_DISABLED: '1',
   WRANGLER_SEND_METRICS: 'false',
   WRANGLER_HIDE_BANNER: 'true',
@@ -22,7 +23,15 @@ function run(cwd, ...args) {
 }
 let server, browser
 try {
-  for (const name of ['astro.config.mjs', 'src', 'bun.lock', 'package.json', 'seed.mjs', 'export.mjs']) {
+  for (const name of [
+    'astro.config.mjs',
+    'src',
+    'bun.lock',
+    'package.json',
+    'seed.mjs',
+    'export.mjs',
+    'release.mjs',
+  ]) {
     cpSync(name, dir + '/' + name, { recursive: true })
   }
   run(dir, 'install', '--frozen-lockfile')
@@ -106,6 +115,44 @@ try {
   level.quiz.questions.find((q) => q.id === 'baskets').stems[1] = '3 keranjang 🍊'
   await edit('lessons', 'b-bhs-1', 'seconds', '95')
   expected.levels.find((l) => l.id === 'b-bhs-1').quiz.seconds = 95
+  // Create a new lesson and its related drafts through EmDash's authenticated API.
+  const id = 'new-oranges'
+  const template = baseline.levels.find((x) => x.id === 'a-mtk-1')
+  const fresh = structuredClone(template)
+  fresh.id = id
+  fresh.title = 'New lesson'
+  fresh.art = level.art
+  fresh.lesson.scene = 'shareOranges'
+  expected.levels.push(fresh)
+  let lessonId
+  for (const [kind, items] of Object.entries(seed.content)) {
+    for (const row of items.filter(
+      (x) => x.slug === template.id || x.data.lesson === '$ref:' + template.id,
+    )) {
+      const data = structuredClone(row.data)
+      data.title = 'New ' + row.slug
+      delete data.lesson
+      if (kind === 'lessons')
+        Object.assign(data, { lesson_title: fresh.title, scene: fresh.lesson.scene, cover: fresh.art })
+      if (kind === 'placements') {
+        const path = expected.paths.find((p) => p.id === data.path_key)
+        data.position = path.levels.length + 1
+        path.levels.push({ id, xp: data.xp, coins: data.coins })
+      }
+      const response = await p.request.post(url + '/_emdash/api/content/' + kind, {
+        headers: { 'X-EmDash-Request': '1', Origin: url },
+        data: {
+          slug: row.slug.replace(template.id, id),
+          data,
+          status: 'draft',
+          references: lessonId ? { lesson: [lessonId] } : undefined,
+        },
+      })
+      if (!response.ok())
+        throw Error(kind + ' ' + response.status() + ' ' + (await response.text()).slice(0, 300))
+      if (kind === 'lessons') lessonId = (await response.json()).data.item.id
+    }
+  }
   db.close()
   run(dir, 'run', 'export')
   const draft = dir + '/draft.json'
@@ -126,7 +173,9 @@ try {
   run(worker, 'run', 'db:migrate')
   run(worker, 'run', 'content:check', draft)
   run(worker, 'run', 'content:publish')
-  assert.equal(JSON.parse(run(worker, 'run', 'content:publish', draft)).status, 'published')
+  const digest = run(dir, 'run', 'review', draft).trim().split(' ').at(-1)
+  env.ZHAFIR_API = worker
+  run(dir, 'run', 'publish:local', draft, digest)
   assert.equal(JSON.parse(run(worker, 'run', 'content:publish', draft)).status, 'unchanged')
   const sql =
     "SELECT p.revision, p.grade, p.coins, json_extract(l.content,'$.lesson.example') AS example FROM placements p JOIN lesson_packages l USING (revision,level_id) WHERE p.level_id='b-mtk-1' ORDER BY p.revision,p.grade"
@@ -156,6 +205,25 @@ try {
       })),
     ),
   )
+  const added = JSON.parse(
+    run(
+      worker,
+      'x',
+      '--no-install',
+      'wrangler',
+      'd1',
+      'execute',
+      'DB',
+      '--local',
+      '--json',
+      '--command',
+      "SELECT revision, grade FROM placements WHERE level_id='new-oranges' ORDER BY grade",
+    ),
+  )[0].results
+  assert.deepEqual(added, [
+    { revision: expected.revision, grade: 1 },
+    { revision: expected.revision, grade: 2 },
+  ])
   console.log('Local publication preserved both revisions and isolated grade rewards')
 } finally {
   await browser?.close()

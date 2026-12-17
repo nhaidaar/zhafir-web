@@ -1,10 +1,10 @@
 # Zhafir Web
 
-Local curriculum authoring with Astro, EmDash 1.8 and SQLite. Use Bun 1.4.2 and commit bun.lock. The Astro and EmDash CLIs also need a compatible Node runtime (tested with Node 24). Keep the Worker checkout at ../kids-learning-app/zhafir-api or set ZHAFIR_API to its absolute path. Install the Worker's locked dependencies with Bun first.
+Curriculum authoring with EmDash 1.8, Astro and Bun. Use Bun 1.4.2 and commit bun.lock. The framework CLIs also need a compatible Node runtime (tested on Node 24). The default checkouts are ../kids-learning-app/zhafir-api and ../kids-learning-app/assets. Override them with absolute ZHAFIR_API and ZHAFIR_ASSETS paths. Install the API's locked dependencies first.
 
 ## Open the editor
 
-On a fresh checkout run these commands.
+On a new checkout run the following.
 
 ```sh
 bun install --frozen-lockfile
@@ -12,35 +12,56 @@ bun run seed
 bun run dev
 ```
 
-Run seed once. The current workspace is already seeded. It refuses to replace an existing data.db. Open [the local admin](http://localhost:4321/_emdash/admin/), choose **Sample content** during setup and create your own local passkey. Keep this development server on loopback. Keep edits as drafts. Wait for **Saved** before exporting.
+Run seed once. It refuses to replace data.db. The current workstation is already seeded. Open [the local admin](http://localhost:4321/_emdash/admin/), choose **Sample content** during setup and create a local passkey. Keep the server on loopback. Wait for **Saved** and leave everything as drafts. Publishing inside EmDash blocks the catalog export.
 
-## Edit the catalog
+## Add a lesson
 
-The 185 drafts cover 33 lessons, 34 practice steps, 83 questions and 35 placements. The API expands shared paths into 26 grade maps and 59 placements. The catalog label shows the original name and affected paths. Keep that label, slugs and references intact.
+Use **Add New** in each collection. Use short unique editor labels and stable URL slugs. The editor label helps locate a draft. The lesson title appears in the app.
 
-- **Lessons** edits the shared title, material, example, quiz duration and draw count. Empty seconds gives a regular quiz. Empty draw count uses all questions.
-- **Practice steps** edits prompts, hints, explanations and choices. Mark one correct choice. Keep the step order.
-- **Questions** uses numbered positions within a lesson. For choices, mark correct answers alongside the labels. Keep image and true/false labels intact. For matching, pair a stem and answer in each solution row. For ordering, list solutions in order. For free input, list accepted answers. Keep the unused repeater empty.
-- **Placements** sets path order, positive XP and nonnegative coins. Positions start at one with no gaps. Editing b-mtk changes grade 3. Editing 4-mtk changes grade 4. A shared path like a-mtk affects both grades 1 and 2.
+1. Under **Lessons**, choose a short lowercase slug with hyphens. It becomes the level ID. Pick a cover and at least one illustration from the bundled artwork. Enter a title, material and example. Leave seconds blank for a regular quiz. Leave draw count blank to use all questions. Pick a scene only when its interaction matches the lesson. For village, keep the road and house choices in that order.
+2. Under **Practice steps**, select the lesson. Start positions at 1. Provide a prompt, explanation and at least two choices with one correct answer. Set per group on the lesson if using groups. Additional steps become follow-ups.
+3. Under **Questions**, link each question to the lesson. Use a unique question key per lesson and a position starting at 1. Include a hint and explanation. Use the table below to fill only the fields for the selected type.
+4. Under **Placements**, select the lesson and path, position, positive XP and nonnegative coins. Add a separate placement for each additional path. Keep positions consecutive. A shared path like a-mtk affects grades 1 and 2. The b-mtk and 4-mtk paths can assign different rewards to one shared lesson.
+5. Review the exported diff and affected grades. Keep existing IDs, links and placement paths stable. Changes to map membership or new art files still require an app or source catalog change.
 
-The current workflow edits existing material. New entries, changes to grade membership, question types, artwork and activity configuration need a source catalog update. The original API catalog supplies those fields. An updated source requires a fresh workspace. Preserve the previous database and review any outstanding drafts first.
+| Type | Fields |
+| --- | --- |
+| Single or multiple choice | Enter choices and mark the correct ones. Single choice requires one. |
+| True or false | Enter Benar then Salah and check one. |
+| Image choice | Give every choice a unique label and a picture. Mark one correct. |
+| Matching | Use solutions with one stem and answer per row. |
+| Ordering | Use solutions in correct order. Leave stems blank. |
+| Counting | Set items and item picture. Enter one solution with the correct count. |
+| Fill blank | Select a blank mode. Bank uses choices. Other modes use solutions, one accepted answer per row. |
 
-## Review a candidate
+## Review and publish
 
 ```sh
 bun run export draft-review.json
-git diff --no-index ../kids-learning-app/zhafir-api/content/catalog.json draft-review.json
+bun run review draft-review.json
 ```
 
-Export reads one SQLite snapshot including saved drafts, proposes the next revision, calls the Worker's readCatalog validator and creates a new file. An existing filename is never replaced. A diff exits with 1 when changes exist. Review the revision, affected grades, answer keys and rewards. Exporting never publishes. EmDash's Publish action does not release a Zhafir catalog. Keep the API's checked-in release and publisher as the release path.
+One SQL statement reads the current drafts and references. Export validates against the app artwork and API schema, increments the source revision and refuses to overwrite an existing file. Review shows a normalized diff, the affected maps for edited lessons and a SHA-256 digest bound to the source and candidate. A changed file needs a fresh review.
 
-## Verify locally
+A maintainer can approve the reviewed candidate for **local** publication using `bun run publish:local draft-review.json <digest>`. This writes to the configured API checkout's local D1. The digest detects changes. It does not authenticate a reviewer. For staging, submit the reviewed file as content/catalog.json in the API repository for a separate PR and owner approval. The API's Alchemy release process remains the only deployment path. Never overwrite a published revision. Before refreshing a checkout for a new source revision, archive the previous database and outstanding drafts.
+
+## Cloudflare staging
+
+[Worker setup](https://developers.cloudflare.com/workers/framework-guides/web-apps/emdash/) uses dedicated D1, private R2 and session KV. The Alchemy stack is staging-only. The proposed hostname is cms.zhafir-staging.naufal.work. A Cloudflare Access application covers the entire host, including setup, API and admin. Worker preview URLs and workers.dev are disabled.
+
+1. Confirm the hostname and use an existing restricted Access group. Configure the Alchemy OAuth profile. Copy .env.example to .env.staging and enter the Access team domain, Access group UUID and a separate EmDash encryption key privately. Keep environment files out of Git. Use [EmDash Access authentication](https://docs.emdashcms.com/guides/authentication/). IdP groups **Zhafir CMS Admins** and **Zhafir CMS Editors** map to admin and editor. Other admitted identities default to subscriber. Ensure the designated administrator is in the admin group. Keep parent identities separate.
+2. Run `bun run plan:staging` and inspect the specific resources. Obtain explicit approval for this one deployment before `bun run deploy:staging`. No API deployment is included.
+3. Confirm anonymous access is blocked at the edge before opening setup as the administrator. Choose **Sample content** once. Confirm a subscriber cannot read drafts and an editor can author a test draft. Keep it unpublished.
+4. A release operator with D1 read access can use `bun run export draft-staging.json d1-staging` with Wrangler authenticated to the staging account. Review the diff, revert test edits and verify the baseline again. Keep the API catalog intact during this test.
+
+## Verification
 
 ```sh
 bunx playwright install chromium
 bun run verify
+bun run verify:worker
 ```
 
-Verification uses temporary directories. It installs from bun.lock, seeds a clean CMS, exports with the server stopped, builds the app and edits real admin forms in Chromium with a disposable passkey. It compares the entire exported catalog, migrates an isolated local D1 database, publishes the baseline and edited candidate, retries publication and reads both versions back. The browser examples target revision 2. Update the examples when those lessons change.
+The first suite checks the infrastructure types, catalog, frozen install, Node build, editor changes and authenticated content creation in Chromium. It publishes both revisions into a disposable local D1, retries and checks the stored lesson and grade rewards. The second builds the Worker with a test Access domain, starts local Wrangler and checks anonymous denial, D1 export and R2 read/write. Both use temporary databases. Neither deploys.
 
-The exporter depends on the pinned EmDash SQLite schema. Rerun verification before upgrades. Hosted D1 export, editor permissions, release approvals and deployment are outside this local workflow.
+The exporter depends on the pinned EmDash storage schema. Run both suites before upgrades. The example tests target catalog revision 2.

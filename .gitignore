@@ -8,3 +8,8 @@ seed/
 emdash-env.d.ts
 draft*.json
 .emdash/
+.wrangler/
+.alchemy/
+.cloudflare/
+!.env.example
+.local-backup/

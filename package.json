@@ -13,18 +13,33 @@
     "preview": "astro preview",
     "seed": "bun seed.mjs && emdash seed seed/seed.json",
     "export": "bun export.mjs",
-    "verify": "bun test && bun verify.mjs"
+    "verify": "tsc && bun test && bun verify.mjs",
+    "build:worker": "bun seed.mjs --schema && astro build --config astro.cloudflare.mjs",
+    "review": "bun release.mjs review",
+    "publish:local": "bun release.mjs publish-local",
+    "plan:staging": "bun --env-file=.env.staging run build:worker && alchemy plan --stage staging --env-file .env.staging",
+    "deploy:staging": "bun --env-file=.env.staging run build:worker && alchemy deploy --stage staging --env-file .env.staging",
+    "verify:worker": "CF_ACCESS_TEAM_DOMAIN=local-test.cloudflareaccess.com bun run build:worker && bun verify-worker.mjs"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/node": "^11.2.0",
     "@astrojs/react": "^7.1.10",
+    "@emdash-cms/cloudflare": "1.8.0",
     "astro": "^7.5.0",
     "emdash": "1.8.0",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
-    "playwright": "^1.66.0"
+    "@alchemy.run/cloudflare": "2.0.0-beta.88",
+    "@cloudflare/config": "1.2.0",
+    "@effect/platform-bun": "4.2.1",
+    "alchemy": "2.0.0-beta.88",
+    "effect": "4.2.1",
+    "playwright": "^1.66.0",
+    "typescript": "7.0.2",
+    "wrangler": "4.173.1"
   },
   "packageManager": "bun@1.4.2"
 }
