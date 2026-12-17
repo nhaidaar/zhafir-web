@@ -75,7 +75,9 @@ try {
     if (await fetch(url).catch(() => false)) break
     await Bun.sleep(100)
   }
-  await p.goto(url + '/_emdash/admin/')
+  await p.goto(url)
+  await p.getByRole('heading', { name: 'Zhafir' }).waitFor()
+  await p.goto(url + '/admin')
   await p.getByPlaceholder('My Awesome Blog').fill('Zhafir')
   await click('Continue →')
   await p.getByPlaceholder('you@example.com').fill('editor@example.invalid')

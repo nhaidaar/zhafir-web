@@ -12,7 +12,7 @@ bun run seed
 bun run dev
 ```
 
-Run seed once. It refuses to replace data.db. The current workstation is already seeded. Open [the local admin](http://localhost:4321/_emdash/admin/), choose **Sample content** during setup and create a local passkey. Keep the server on loopback. Wait for **Saved** and leave everything as drafts. Publishing inside EmDash blocks the catalog export.
+Run seed once. It refuses to replace data.db. Open [the local admin](http://localhost:4321/admin), choose **Sample content** during setup and create a local passkey. Keep the server on loopback. Wait for **Saved** and leave everything as drafts. Publishing inside EmDash blocks the catalog export.
 
 ## Add a lesson
 
@@ -47,11 +47,18 @@ A maintainer can approve the reviewed candidate for **local** publication using 
 
 ## Cloudflare staging
 
-[Worker setup](https://developers.cloudflare.com/workers/framework-guides/web-apps/emdash/) uses dedicated D1, private R2 and session KV. The Alchemy stack is staging-only. The proposed hostname is cms.zhafir-staging.naufal.work. A Cloudflare Access application covers the entire host, including setup, API and admin. Worker preview URLs and workers.dev are disabled.
+[Worker setup](https://developers.cloudflare.com/workers/framework-guides/web-apps/emdash/) uses dedicated D1, private R2 and session KV. The Alchemy stack is staging-only. The landing page and editor share one web Worker. The public homepage is a short introduction while the full landing page is in development.
+
+| Environment | Public homepage | CMS entry | Separate API |
+| --- | --- | --- | --- |
+| Staging | `https://zhafir-staging.naufal.work/` | `/admin` | `api.zhafir-staging.naufal.work` |
+| Production (planned) | `https://zhafir.naufal.work/` | `/admin` | `api.zhafir.naufal.work` |
+
+The staging Access application protects `/admin`, `/admin/*`, `/_emdash` and `/_emdash/*`. The short entry redirects to `/_emdash/admin/`. The same Access policy covers setup and the CMS API. The root stays public. Worker preview URLs and workers.dev are disabled.
 
 1. Confirm the hostname and use an existing restricted Access group. Configure the Alchemy OAuth profile. Copy .env.example to .env.staging and enter the Access team domain, Access group UUID and a separate EmDash encryption key privately. Keep environment files out of Git. Use [EmDash Access authentication](https://docs.emdashcms.com/guides/authentication/). IdP groups **Zhafir CMS Admins** and **Zhafir CMS Editors** map to admin and editor. Other admitted identities default to subscriber. Ensure the designated administrator is in the admin group. Keep parent identities separate.
 2. Run `bun run plan:staging` and inspect the specific resources. Obtain explicit approval for this one deployment before `bun run deploy:staging`. No API deployment is included.
-3. Confirm anonymous access is blocked at the edge before opening setup as the administrator. Choose **Sample content** once. Confirm a subscriber cannot read drafts and an editor can author a test draft. Keep it unpublished.
+3. Confirm the homepage opens anonymously and Access blocks anonymous requests to both CMS paths and the CMS API at the edge before opening setup as the administrator. Choose **Sample content** once. Confirm a subscriber cannot read drafts and an editor can author a test draft. Keep it unpublished.
 4. A release operator with D1 read access can use `bun run export draft-staging.json d1-staging` with Wrangler authenticated to the staging account. Review the diff, revert test edits and verify the baseline again. Keep the API catalog intact during this test.
 
 ## Verification
@@ -62,6 +69,6 @@ bun run verify
 bun run verify:worker
 ```
 
-The first suite checks the infrastructure types, catalog, frozen install, Node build, editor changes and authenticated content creation in Chromium. It publishes both revisions into a disposable local D1, retries and checks the stored lesson and grade rewards. The second builds the Worker with a test Access domain, starts local Wrangler and checks anonymous denial, D1 export and R2 read/write. Both use temporary databases. Neither deploys.
+The first suite checks the infrastructure types, catalog, frozen install, Node build, editor changes and authenticated content creation in Chromium. It publishes both revisions into a disposable local D1, retries and checks the stored lesson and grade rewards. The second builds the Worker with a test Access domain, starts local Wrangler and checks the public homepage, admin redirect, anonymous draft denial, D1 export and R2 read/write. Both use temporary databases. Neither deploys.
 
 The exporter depends on the pinned EmDash storage schema. Run both suites before upgrades. The example tests target catalog revision 2.

@@ -10,7 +10,7 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     if ((yield* Alchemy.Stage) !== 'staging') throw Error('Staging only')
-    const domain = 'cms.zhafir-staging.naufal.work'
+    const domain = 'zhafir-staging.naufal.work'
     const group = yield* Config.String('CMS_ACCESS_GROUP_ID')
     if (!/^[a-f0-9-]{36}$/i.test(group)) throw Error('Configure the restricted CMS Access group')
     const allow = yield* Cloudflare.Access.Policy('CmsStaff', {
@@ -19,7 +19,11 @@ export default Alchemy.Stack(
     })
     const access = yield* Cloudflare.Access.Application('CmsAccess', {
       type: 'self_hosted',
-      domain,
+      domain: domain + '/admin',
+      destinations: ['/admin', '/admin/*', '/_emdash', '/_emdash/*'].map((path) => ({
+        type: 'public' as const,
+        uri: domain + path,
+      })),
       sessionDuration: '8h',
       policies: [allow],
     })

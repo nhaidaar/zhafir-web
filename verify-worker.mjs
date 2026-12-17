@@ -30,10 +30,22 @@ try {
   }
   browser = await chromium.launch()
   const page = await browser.newPage()
-  await page.goto(origin + '/_emdash/admin/')
+  async function checkPublicRoutes() {
+    const home = await fetch(origin, { redirect: 'manual' })
+    assert.equal(home.status, 200, 'Homepage must be public')
+    assert.match(await home.text(), /Zhafir/)
+    for (const path of ['/admin', '/admin/']) {
+      const entry = await fetch(origin + path, { redirect: 'manual' })
+      assert.equal(entry.status, 302)
+      assert.equal(new URL(entry.headers.get('location'), origin).href, origin + '/_emdash/admin/')
+    }
+  }
+  await checkPublicRoutes()
+  await page.goto(origin + '/admin')
   await page.getByPlaceholder('My Awesome Blog').fill('Zhafir')
   await page.getByText('Continue →').click()
   await page.getByText('Authentication failed').waitFor()
+  await checkPublicRoutes()
   const response = await fetch(origin + '/_emdash/api/content/lessons')
   assert.equal(response.status, 401)
   const file = dir + '/draft.json'
