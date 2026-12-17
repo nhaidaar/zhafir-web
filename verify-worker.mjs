@@ -5,6 +5,12 @@ import assert from 'node:assert/strict'
 import { baseline } from './seed.mjs'
 import { execFileSync } from 'node:child_process'
 
+const output = '.cloudflare/output/v1/workers/default'
+const worker = await Bun.file(output + '/worker.config.json').json()
+assert.deepEqual(worker.env, { DB: { type: 'd1' }, ASSETS: { type: 'assets' } })
+const homepage = await Bun.file(output + '/assets/index.html').text()
+assert.match(homepage, /Zhafir/)
+
 const dir = mkdtempSync(tmpdir() + '/zhafir-worker-')
 const env = {
   ...process.env,
@@ -33,7 +39,7 @@ try {
   async function checkPublicRoutes() {
     const home = await fetch(origin, { redirect: 'manual' })
     assert.equal(home.status, 200, 'Homepage must be public')
-    assert.match(await home.text(), /Zhafir/)
+    assert.equal(await home.text(), homepage)
     for (const path of ['/admin', '/admin/']) {
       const entry = await fetch(origin + path, { redirect: 'manual' })
       assert.equal(entry.status, 302)
@@ -51,14 +57,7 @@ try {
   const file = dir + '/draft.json'
   execFileSync('bun', ['export.mjs', file, 'd1-local'], { env })
   assert.deepEqual(await Bun.file(file).json(), { ...baseline, revision: baseline.revision + 1 })
-  const object = 'zhafir-cms-staging/test/round-trip'
-  const run = (...args) =>
-    execFileSync('bun', ['run', 'wrangler', 'r2', 'object', ...args, ...config], { env })
-  const sample = dir + '/sample'
-  await Bun.write(sample, 'zhafir')
-  run('put', object, '--file', sample)
-  assert.equal(run('get', object, '--pipe').toString(), 'zhafir')
-  console.log('Worker authentication, D1 catalog and R2 round-trip passed locally')
+  console.log('Static homepage, Worker authentication and D1 catalog passed locally')
 } finally {
   await browser?.close()
   server.kill()

@@ -47,7 +47,7 @@ A maintainer can approve the reviewed candidate for **local** publication using 
 
 ## Cloudflare staging
 
-[Worker setup](https://developers.cloudflare.com/workers/framework-guides/web-apps/emdash/) uses dedicated D1, private R2 and session KV. The Alchemy stack is staging-only. The landing page and editor share one web Worker. The public homepage is a short introduction while the full landing page is in development.
+[Worker setup](https://developers.cloudflare.com/workers/framework-guides/web-apps/emdash/) uses one staging Worker, `zhafir-web-staging`, and a dedicated D1 database, `zhafir-web-db-staging`. Astro prerenders the homepage as static HTML. Cloudflare Access authenticates the editor without Astro session KV. Media uploads are disabled on the Worker, so choose artwork bundled with the app. The local Node editor keeps its passkey sessions and local storage. The public homepage is a short introduction while the full landing page is in development.
 
 | Environment | Public homepage | CMS entry | Separate API |
 | --- | --- | --- | --- |
@@ -69,6 +69,6 @@ bun run verify
 bun run verify:worker
 ```
 
-The first suite checks the infrastructure types, catalog, frozen install, Node build, editor changes and authenticated content creation in Chromium. It publishes both revisions into a disposable local D1, retries and checks the stored lesson and grade rewards. The second builds the Worker with a test Access domain, starts local Wrangler and checks the public homepage, admin redirect, anonymous draft denial, D1 export and R2 read/write. Both use temporary databases. Neither deploys.
+The first suite checks the infrastructure types, catalog, frozen install, Node build, editor changes and authenticated content creation in Chromium. It publishes both revisions into a disposable local D1, retries and checks the stored lesson and grade rewards. The second builds the Worker with a test Access domain, starts local Wrangler and checks the generated D1 and static asset bindings, prerendered homepage, admin redirect, anonymous draft denial and full D1 export. Both use temporary databases. Neither deploys.
 
 The exporter depends on the pinned EmDash storage schema. Run both suites before upgrades. The example tests target catalog revision 2.

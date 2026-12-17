@@ -27,11 +27,7 @@ export default Alchemy.Stack(
       sessionDuration: '8h',
       policies: [allow],
     })
-    const db = yield* Cloudflare.D1.Database('CmsDatabase', { name: 'zhafir-cms-staging' })
-    const media = yield* Cloudflare.R2.Bucket('CmsMedia', { name: 'zhafir-cms-staging' })
-    const session = yield* Cloudflare.KV.Namespace('CmsSessions', {
-      title: 'zhafir-cms-sessions-staging',
-    })
+    const db = yield* Cloudflare.D1.Database('CmsDatabase', { name: 'zhafir-web-db-staging' })
     const build = './.cloudflare/output/v1/workers/default'
     yield* Cloudflare.Worker('Cms', {
       name: 'zhafir-web-staging',
@@ -43,8 +39,6 @@ export default Alchemy.Stack(
       assets: build + '/assets',
       env: {
         DB: db,
-        MEDIA: media,
-        SESSION: session,
         CF_ACCESS_AUDIENCE: access.aud,
         EMDASH_SITE_URL: 'https://' + domain,
         EMDASH_ENCRYPTION_KEY: Config.Redacted('EMDASH_ENCRYPTION_KEY'),
