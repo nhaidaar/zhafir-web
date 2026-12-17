@@ -1,0 +1,10 @@
+node_modules/
+.astro/
+dist/
+.env*
+*.db*
+uploads/
+seed/
+emdash-env.d.ts
+draft*.json
+.emdash/

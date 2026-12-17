@@ -1,0 +1,30 @@
+{
+  "name": "zhafir-web",
+  "version": "0.0.3",
+  "private": true,
+  "type": "module",
+  "emdash": {
+    "label": "Zhafir",
+    "seed": "seed/seed.json"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "seed": "bun seed.mjs && emdash seed seed/seed.json",
+    "export": "bun export.mjs",
+    "verify": "bun test && bun verify.mjs"
+  },
+  "dependencies": {
+    "@astrojs/node": "^11.2.0",
+    "@astrojs/react": "^7.1.10",
+    "astro": "^7.5.0",
+    "emdash": "1.8.0",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  },
+  "packageManager": "bun@1.4.2"
+}
