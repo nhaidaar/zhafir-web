@@ -1,6 +1,6 @@
 # Zhafir Web
 
-Curriculum authoring with EmDash 1.8, Astro and Bun. Use Bun 1.4.2 and commit bun.lock. The framework CLIs also need a compatible Node runtime (tested on Node 24). The default checkouts are ../kids-learning-app/zhafir-api and ../kids-learning-app/assets. Override them with absolute ZHAFIR_API and ZHAFIR_ASSETS paths. Install the API's locked dependencies first.
+Curriculum authoring with EmDash 1.8, Astro and Bun. Use Bun 1.4.2 and commit bun.lock. The framework CLIs also need a compatible Node runtime (tested on Node 24). Clone this repository into `kids-learning-app/zhafir-web` beside `../zhafir-api` and `../assets`. A sibling checkout outside the app still works via `../kids-learning-app/zhafir-api`. Override them with absolute ZHAFIR_API and ZHAFIR_ASSETS paths. Install the API's locked dependencies first.
 
 ## Open the editor
 
@@ -62,9 +62,9 @@ A maintainer can approve the reviewed candidate for **local** publication using 
 
 The staging Access application protects `/admin`, `/admin/*`, `/_emdash` and `/_emdash/*`. The short entry redirects to `/_emdash/admin/`. The same Access policy covers setup and the CMS API. The root stays public. Worker preview URLs and workers.dev are disabled.
 
-1. Confirm the hostname and use an existing restricted Access group. Configure the Alchemy OAuth profile. Copy .env.example to .env.staging and enter the Access team domain, Access group UUID and a separate EmDash encryption key privately. Keep environment files out of Git. Use [EmDash Access authentication](https://docs.emdashcms.com/guides/authentication/). IdP groups **Zhafir CMS Admins** and **Zhafir CMS Editors** map to admin and editor. Other admitted identities default to subscriber. Ensure the designated administrator is in the admin group. Keep parent identities separate.
+1. Confirm the hostname and use an existing restricted Access group. Configure the Alchemy OAuth profile. Copy .env.example to .env.staging and enter the Access team domain, Access group UUID and a separate EmDash encryption key privately. Keep environment files out of Git. Use [EmDash Access authentication](https://docs.emdashcms.com/guides/authentication/). Restrict the staging group to the designated Cloudflare account email only. The first EmDash sign-in becomes administrator. EmDash retains that role across logins. Any future accounts default to subscriber. Keep parent identities separate.
 2. Run `bun run plan:staging` and inspect the specific resources. Obtain explicit approval for this one deployment before `bun run deploy:staging`. No API deployment is included.
-3. Confirm the homepage opens anonymously and Access blocks anonymous requests to both CMS paths, the CMS API and a known uploaded media URL at the edge before opening setup as the administrator. Choose **Sample content** once. Confirm a subscriber cannot read drafts and an editor can author a test draft. Keep it unpublished.
+3. Confirm the homepage opens anonymously and Access blocks anonymous requests to both CMS paths, the CMS API and a known uploaded media URL at the edge before opening setup as the administrator. Choose **Sample content** once. Sign in again and verify the administrator can save a test draft. Keep it unpublished.
 4. A release operator with D1 and R2 read access can use `bun run export draft-staging.json d1-staging` with Wrangler authenticated to the staging account. Review the diff, revert test edits and verify the baseline again. Keep the API catalog intact during this test.
 
 ## Verification

@@ -12,6 +12,13 @@ assert.deepEqual(worker.env, {
   MEDIA: { type: 'r2' },
   ASSETS: { type: 'assets' },
 })
+const configs = new Bun.Glob('bundle/chunks/config_*.mjs')
+const chunks = await Array.fromAsync(configs.scan({ cwd: output, absolute: true }))
+const auth = (await Promise.all(chunks.map((path) => Bun.file(path).text()))).find((text) =>
+  text.includes('CF_ACCESS_AUDIENCE'),
+)
+assert(auth && /"defaultRole":\s*10,/.test(auth), 'Default to subscriber')
+assert(/"syncRoles":\s*false/.test(auth), 'Email login must preserve the first administrator role')
 const homepage = await Bun.file(output + '/assets/index.html').text()
 assert.match(homepage, /Zhafir/)
 
