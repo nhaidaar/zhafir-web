@@ -18,6 +18,7 @@
     "review": "bun release.mjs review",
     "media:staging": "bun release.mjs media-staging",
     "publish:local": "bun release.mjs publish-local",
+    "migrations:staging": "emdash migrate --manifest .emdash/migrations.json --d1 zhafir-web-db-staging",
     "plan:staging": "bun --env-file=.env.staging run build:worker && alchemy plan --stage staging --env-file .env.staging",
     "deploy:staging": "bun --env-file=.env.staging run build:worker && alchemy deploy --stage staging --env-file .env.staging",
     "verify:worker": "CF_ACCESS_TEAM_DOMAIN=local-test.cloudflareaccess.com bun run build:worker && bun verify-worker.mjs"
