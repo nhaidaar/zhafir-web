@@ -21,6 +21,7 @@
         "alchemy": "2.0.0-beta.88",
         "effect": "4.2.1",
         "playwright": "^1.66.0",
+        "sharp": "0.35.6",
         "typescript": "7.0.2",
         "wrangler": "4.173.1",
       },

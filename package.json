@@ -16,6 +16,7 @@
     "verify": "tsc && bun test && bun verify.mjs",
     "build:worker": "bun seed.mjs --schema && astro build --config astro.cloudflare.mjs",
     "review": "bun release.mjs review",
+    "media:staging": "bun release.mjs media-staging",
     "publish:local": "bun release.mjs publish-local",
     "plan:staging": "bun --env-file=.env.staging run build:worker && alchemy plan --stage staging --env-file .env.staging",
     "deploy:staging": "bun --env-file=.env.staging run build:worker && alchemy deploy --stage staging --env-file .env.staging",
@@ -38,6 +39,7 @@
     "alchemy": "2.0.0-beta.88",
     "effect": "4.2.1",
     "playwright": "^1.66.0",
+    "sharp": "0.35.6",
     "typescript": "7.0.2",
     "wrangler": "4.173.1"
   },

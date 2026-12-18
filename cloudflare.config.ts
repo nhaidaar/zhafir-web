@@ -4,6 +4,6 @@ export default defineConfig({
     name: 'zhafir-web-staging',
     compatibilityDate: '2026-12-01',
     compatibilityFlags: ['nodejs_compat'],
-    env: { DB: bindings.d1() },
+    env: { DB: bindings.d1(), MEDIA: bindings.r2() },
   },
 })
