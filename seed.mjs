@@ -21,7 +21,14 @@ export const covers = keys('levels')
 export const pictures = ['subjects', 'objects'].flatMap((folder) =>
   keys(folder).map((x) => folder + '/' + x),
 )
-export const illustrations = [...pictures, ...covers.map((x) => 'levels/' + x)]
+const published = baseline.levels
+  .flatMap((l) => l.lesson.artwork)
+  .filter((k) => k.startsWith('illustrations/'))
+export const illustrations = [
+  ...pictures,
+  ...covers.map((x) => 'levels/' + x),
+  ...new Set(published),
+]
 const select = (slug, options, required = true) => field(slug, 'select', { options }, required)
 const number = (slug, min = 1, required = true) => field(slug, 'integer', { min }, required)
 const rows = (slug, ...subFields) => field(slug, 'repeater', { subFields }, false)
@@ -53,7 +60,11 @@ const lesson = collection(
   'Lessons',
   field('lesson_title'),
   select('cover', covers),
-  rows('artwork', select('picture', illustrations)),
+  rows(
+    'artwork',
+    select('picture', illustrations, false),
+    field('upload', 'image', { allowedMimeTypes: ['image/png'] }, false),
+  ),
   select('scene', ['shareOranges', 'village', 'quarters', 'rotation'], false),
   number('per_group', 1, false),
   rows('pattern', number('amount')),
@@ -187,7 +198,12 @@ export const seed = {
 }
 export function validateArtwork(catalog) {
   for (const { id, art, lesson, quiz } of catalog.levels) {
-    if (!covers.includes(art) || !lesson.artwork.every((key) => illustrations.includes(key)))
+    if (
+      !covers.includes(art) ||
+      !lesson.artwork.every(
+        (key) => illustrations.includes(key) || /^illustrations\/[0-9a-f]{64}$/.test(key),
+      )
+    )
       throw Error(id + ' invalid artwork')
     for (const q of quiz.questions) {
       if (q.images && !Object.values(q.images).every((key) => pictures.includes(key)))

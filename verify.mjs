@@ -30,6 +30,7 @@ try {
     'package.json',
     'seed.mjs',
     'export.mjs',
+    'media.mjs',
     'release.mjs',
   ]) {
     cpSync(name, dir + '/' + name, { recursive: true })
@@ -125,6 +126,18 @@ try {
   fresh.title = 'New lesson'
   fresh.art = level.art
   fresh.lesson.scene = 'shareOranges'
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  )
+  const upload = await p.request.post(url + '/_emdash/api/media', {
+    headers: { 'X-EmDash-Request': '1', Origin: url },
+    multipart: { file: { name: 'lesson.png', mimeType: 'image/png', buffer: png } },
+  })
+  assert(upload.ok(), 'EmDash upload failed ' + upload.status())
+  const image = (await upload.json()).data.item
+  const key = 'illustrations/431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460'
+  fresh.lesson.artwork = [key]
   expected.levels.push(fresh)
   let lessonId
   for (const [kind, items] of Object.entries(seed.content)) {
@@ -135,7 +148,12 @@ try {
       data.title = 'New ' + row.slug
       delete data.lesson
       if (kind === 'lessons')
-        Object.assign(data, { lesson_title: fresh.title, scene: fresh.lesson.scene, cover: fresh.art })
+        Object.assign(data, {
+          artwork: [{ picture: null, upload: { id: image.id, src: image.url } }],
+          lesson_title: fresh.title,
+          scene: fresh.lesson.scene,
+          cover: fresh.art,
+        })
       if (kind === 'placements') {
         const path = expected.paths.find((p) => p.id === data.path_key)
         data.position = path.levels.length + 1
@@ -157,6 +175,10 @@ try {
   }
   db.close()
   run(dir, 'run', 'export')
+  const removed = await p.request.delete(url + '/_emdash/api/media/' + image.id, {
+    headers: { 'X-EmDash-Request': '1', Origin: url },
+  })
+  assert(removed.ok(), 'Could not remove the test upload after export')
   const draft = dir + '/draft.json'
   assert.deepEqual(await Bun.file(draft).json(), expected)
   console.log('Browser changes matched the full catalog')
@@ -178,6 +200,20 @@ try {
   const digest = run(dir, 'run', 'review', draft).trim().split(' ').at(-1)
   env.ZHAFIR_API = worker
   run(dir, 'run', 'publish:local', draft, digest)
+  const file = dir + '/published.png'
+  run(
+    worker,
+    'run',
+    'wrangler',
+    'r2',
+    'object',
+    'get',
+    'zhafir-bucket-local/' + key,
+    '--local',
+    '--file',
+    file,
+  )
+  assert.deepEqual(Buffer.from(await Bun.file(file).arrayBuffer()), png)
   assert.equal(JSON.parse(run(worker, 'run', 'content:publish', draft)).status, 'unchanged')
   const sql =
     "SELECT p.revision, p.grade, p.coins, json_extract(l.content,'$.lesson.example') AS example FROM placements p JOIN lesson_packages l USING (revision,level_id) WHERE p.level_id='b-mtk-1' ORDER BY p.revision,p.grade"

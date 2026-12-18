@@ -24,13 +24,25 @@ afterAll(() => {
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('all curriculum entries round-trip through EmDash with only a new revision', () => {
-  expect(exportCatalog(db)).toEqual({ ...baseline, revision: baseline.revision + 1 })
+test('all curriculum entries round-trip through EmDash with only a new revision', async () => {
+  expect(await exportCatalog(db)).toEqual({ ...baseline, revision: baseline.revision + 1 })
 })
 
 for (const [label, sql] of [
+  ['missing CMS image', `UPDATE ec_lessons SET artwork='[{"upload":{"id":"missing"}}]'`],
+  [
+    'ambiguous artwork',
+    `UPDATE ec_lessons SET artwork='[{"picture":"subjects/sempoa","upload":{"id":"missing"}}]'`,
+  ],
+  [
+    'unreviewed raw object key',
+    `UPDATE ec_lessons SET artwork='[{"picture":"illustrations/${'a'.repeat(64)}"}]'`,
+  ],
   ['missing bundled cover', "UPDATE ec_lessons SET cover='missing-cover'"],
-  ['changed question ID', "UPDATE ec_questions SET question_key='changed' WHERE slug='b-mtk-1-equal'"],
+  [
+    'changed question ID',
+    "UPDATE ec_questions SET question_key='changed' WHERE slug='b-mtk-1-equal'",
+  ],
   ['lost placement', 'DELETE FROM ec_placements'],
   ['missing lesson link', 'DELETE FROM _emdash_content_references'],
   ['negative coins', 'UPDATE ec_placements SET coins=-1'],
@@ -38,18 +50,18 @@ for (const [label, sql] of [
   ['empty answer set', "UPDATE ec_questions SET choices='[]' WHERE slug='b-mtk-1-equal'"],
   ['oversized quiz', 'UPDATE ec_lessons SET draw_count=99'],
 ]) {
-  test('rejects ' + label, () => {
+  test('rejects ' + label, async () => {
     db.run('BEGIN')
     try {
       db.run(sql)
-      expect(() => exportCatalog(db)).toThrow()
+      await expect(exportCatalog(db)).rejects.toThrow()
     } finally {
       db.run('ROLLBACK')
     }
   })
 }
 
-test('a new shared lesson, practice, quiz and two grade placements survive export', () => {
+test('a new shared lesson, practice, quiz and two grade placements survive export', async () => {
   const copy = structuredClone(seed)
   const id = 'new-oranges'
   for (const [kind, items] of Object.entries(copy.content)) {
@@ -68,15 +80,15 @@ test('a new shared lesson, practice, quiz and two grade placements survive expor
   const file = dir + '/added.json'
   writeFileSync(file, JSON.stringify(copy))
   execFileSync('bun', ['x', '--no-install', 'emdash', 'seed', file, '--database', dir + '/data.db'])
-  const result = exportCatalog(db)
+  const result = await exportCatalog(db)
   const level = result.levels.find((l) => l.id === id)
   expect(level.lesson.scene).toBe('shareOranges')
   expect(level.quiz.questions).toHaveLength(4)
   expect(result.paths.filter((p) => p.levels.at(-1).id === id)).toHaveLength(2)
 })
 
-test('review approval is bound to exactly the reviewed snapshot', () => {
-  const draft = exportCatalog(db)
+test('review approval is bound to exactly the reviewed snapshot', async () => {
+  const draft = await exportCatalog(db)
   const digest = review(draft)
   expect(() => approve(draft, 'bad')).toThrow()
   expect(approve(draft, digest)).toEqual(draft)
@@ -84,8 +96,8 @@ test('review approval is bound to exactly the reviewed snapshot', () => {
   expect(() => approve(draft, digest)).toThrow()
 })
 
-test('a manually changed candidate with an unknown artwork key cannot be approved', () => {
-  const draft = exportCatalog(db)
+test('a manually changed candidate with an unknown artwork key cannot be approved', async () => {
+  const draft = await exportCatalog(db)
   draft.levels[0].art = 'missing-cover'
   expect(() => review(draft)).toThrow()
 })

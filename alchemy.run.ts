@@ -39,6 +39,7 @@ export default Alchemy.Stack(
       assets: build + '/assets',
       env: {
         DB: db,
+        MEDIA: Cloudflare.R2.Bucket.lookup({ name: 'zhafir-bucket-staging' }),
         CF_ACCESS_AUDIENCE: access.aud,
         EMDASH_SITE_URL: 'https://' + domain,
         EMDASH_ENCRYPTION_KEY: Config.Redacted('EMDASH_ENCRYPTION_KEY'),

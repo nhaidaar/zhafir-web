@@ -7,7 +7,11 @@ import { execFileSync } from 'node:child_process'
 
 const output = '.cloudflare/output/v1/workers/default'
 const worker = await Bun.file(output + '/worker.config.json').json()
-assert.deepEqual(worker.env, { DB: { type: 'd1' }, ASSETS: { type: 'assets' } })
+assert.deepEqual(worker.env, {
+  DB: { type: 'd1' },
+  MEDIA: { type: 'r2' },
+  ASSETS: { type: 'assets' },
+})
 const homepage = await Bun.file(output + '/assets/index.html').text()
 assert.match(homepage, /Zhafir/)
 
@@ -57,7 +61,27 @@ try {
   const file = dir + '/draft.json'
   execFileSync('bun', ['export.mjs', file, 'd1-local'], { env })
   assert.deepEqual(await Bun.file(file).json(), { ...baseline, revision: baseline.revision + 1 })
-  console.log('Static homepage, Worker authentication and D1 catalog passed locally')
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+    'base64',
+  )
+  const object = 'zhafir-bucket-staging/example.png'
+  execFileSync('bun', ['run', 'wrangler', 'r2', 'object', 'put', object, ...config, '--pipe'], {
+    env,
+    input: png,
+  })
+  const sql = `INSERT INTO media (id,filename,storage_key,mime_type,size)
+    VALUES ('example','example.png','example.png','image/png',${png.length});
+    UPDATE ec_lessons SET artwork='[{"upload":{"id":"example"}}]' WHERE slug='b-mtk-1'`
+  execFileSync('bun', ['run', 'wrangler', 'd1', 'execute', 'DB', ...config, '--command', sql], {
+    env,
+  })
+  execFileSync('bun', ['export.mjs', dir + '/uploaded.json', 'd1-local'], { env })
+  const draft = await Bun.file(dir + '/uploaded.json').json()
+  assert.deepEqual(draft.levels.find((l) => l.id === 'b-mtk-1').lesson.artwork, [
+    'illustrations/431ced6916a2a21a156e38701afe55bbd7f88969fbbfc56d7fe099d47f265460',
+  ])
+  console.log('Static homepage, Worker authentication and D1/R2 catalog passed locally')
 } finally {
   await browser?.close()
   server.kill()

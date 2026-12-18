@@ -1,3 +1,4 @@
+import { prepareMedia } from './media.mjs'
 import { isDeepStrictEqual } from 'node:util'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
@@ -22,17 +23,19 @@ export function approve(draft, digest) {
 if (import.meta.main) {
   const [action, file, digest] = process.argv.slice(2)
   assert(
-    file && ['review', 'publish-local'].includes(action),
-    'Expected review or publish-local and a candidate filename',
+    file && ['review', 'publish-local', 'media-staging'].includes(action),
+    'Expected review, media-staging or publish-local and a candidate filename',
   )
   const draft = await Bun.file(file).json()
   const dir = mkdtempSync(tmpdir() + '/zhafir-review-')
   try {
     const candidate = dir + '/candidate.json'
-    const save = (name, data) => writeFileSync(name, JSON.stringify(readCatalog(data), null, 2) + '\n')
+    const save = (name, data) =>
+      writeFileSync(name, JSON.stringify(readCatalog(data), null, 2) + '\n')
     save(candidate, draft)
     if (action === 'review') {
       const hash = review(draft)
+      prepareMedia(draft, action)
       save(dir + '/current.json', baseline)
       const result = Bun.spawnSync(
         [
@@ -60,7 +63,9 @@ if (import.meta.main) {
       console.log('Review digest', hash)
     } else {
       approve(draft, digest)
-      execFileSync('bun', ['run', 'content:publish', candidate], { cwd: api, stdio: 'inherit' })
+      prepareMedia(draft, action)
+      if (action === 'publish-local')
+        execFileSync('bun', ['run', 'content:publish', candidate], { cwd: api, stdio: 'inherit' })
     }
   } finally {
     rmSync(dir, { recursive: true, force: true })
