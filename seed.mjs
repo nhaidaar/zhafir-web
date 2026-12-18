@@ -1,7 +1,10 @@
 import { existsSync, readdirSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-export const api = resolve(process.env.ZHAFIR_API ?? '../kids-learning-app/zhafir-api')
+const defaultApi = existsSync('../zhafir-api/content/catalog.json')
+  ? '../zhafir-api'
+  : '../kids-learning-app/zhafir-api'
+export const api = resolve(process.env.ZHAFIR_API ?? defaultApi)
 export const baseline = await Bun.file(api + '/content/catalog.json').json()
 
 const field = (slug, type = 'string', validation, required = true) => ({

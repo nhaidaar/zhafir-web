@@ -20,8 +20,8 @@ export default defineConfig({
         teamDomain,
         audienceEnvVar: 'CF_ACCESS_AUDIENCE',
         defaultRole: 10,
-        syncRoles: true,
-        roleMapping: { 'Zhafir CMS Admins': 50, 'Zhafir CMS Editors': 40 },
+        // Email login supplies no IdP groups. Keep the first administrator's EmDash role.
+        syncRoles: false,
       }),
     }),
   ],
